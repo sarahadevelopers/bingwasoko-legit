@@ -693,6 +693,152 @@
     </div>
 </section>
 
+<!-- ===== 3.5 SAVE PRICE LIST SECTION ===== -->
+<section class="save-price-list-section" id="savePriceListSection">
+  <div class="save-price-list-inner">
+    <h2>📸 Save Our Price List</h2>
+    <p class="save-price-list-sub">Save our poster to your gallery — share it with friends on WhatsApp</p>
+    <div class="save-price-list-buttons">
+      <button type="button" class="save-price-list-btn" id="savePriceListBtn"
+              data-image="/assets/DataSokoni-Bundle-Guide-Poster.png"
+              data-filename="BingwaSoko-Price-List.png">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>Save Price List to Gallery</span>
+      </button>
+      <button type="button" class="save-price-list-wa" id="sharePriceListBtn">
+        <i class="fab fa-whatsapp" aria-hidden="true"></i>
+        <span>Share on WhatsApp</span>
+      </button>
+    </div>
+    <p class="save-price-list-hint" id="savePriceListHint">
+      Tap to save the poster — find it in your Photos / Gallery app
+    </p>
+  </div>
+</section>
+
+<style>
+.save-price-list-section {
+  padding: 2rem 1rem;
+  background: linear-gradient(135deg, #f0f9f0, #e8f5e8);
+  margin: 1rem 2rem 1.5rem;
+  border-radius: 24px;
+  border: 2px solid rgba(0, 155, 77, 0.15);
+}
+.save-price-list-inner { max-width: 480px; margin: 0 auto; text-align: center; }
+.save-price-list-section h2 {
+  font-size: 1.5rem; font-weight: 800; margin-bottom: 0.4rem; color: var(--text-primary);
+}
+.save-price-list-sub { color: var(--text-light); font-size: 0.9rem; margin-bottom: 1.2rem; }
+.save-price-list-buttons { display: flex; flex-direction: column; gap: 0.7rem; }
+.save-price-list-btn, .save-price-list-wa {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; padding: 14px 20px; border: none; border-radius: 40px;
+  font-family: var(--font); font-size: 1rem; font-weight: 700;
+  cursor: pointer; transition: transform .15s, box-shadow .15s, background .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.save-price-list-btn {
+  background: var(--safaricom); color: #fff;
+  box-shadow: 0 4px 14px rgba(0, 155, 77, 0.28);
+}
+.save-price-list-btn:hover { background: #007a3b; transform: translateY(-1px); }
+.save-price-list-btn:disabled { opacity: .7; cursor: wait; transform: none; }
+.save-price-list-wa {
+  background: #25D366; color: #fff;
+  box-shadow: 0 4px 14px rgba(37, 211, 102, 0.28);
+}
+.save-price-list-wa:hover { background: #1da851; transform: translateY(-1px); }
+.save-price-list-hint { margin-top: 0.9rem; font-size: 0.8rem; color: var(--text-light); line-height: 1.4; }
+@media (max-width: 768px) {
+  .save-price-list-section { margin: 0.8rem 1rem; padding: 1.5rem 1rem; }
+  .save-price-list-section h2 { font-size: 1.25rem; }
+  .save-price-list-btn, .save-price-list-wa { font-size: 0.95rem; padding: 13px 16px; }
+}
+</style>
+
+<script>
+(function () {
+  const btn = document.getElementById('savePriceListBtn');
+  const waBtn = document.getElementById('sharePriceListBtn');
+  const hint = document.getElementById('savePriceListHint');
+  if (!btn) return;
+
+  const imageUrl = btn.dataset.image;
+  const filename = btn.dataset.filename || 'bingwasoko-price-list.png';
+  const labelSpan = btn.querySelector('span');
+  const originalText = labelSpan.textContent;
+  const originalHint = hint ? hint.textContent : '';
+  const siteUrl = 'https://bingwasoko.co.ke';
+
+  function resetUI(delay = 2200) {
+    setTimeout(() => {
+      labelSpan.textContent = originalText;
+      if (hint) hint.textContent = originalHint;
+      btn.disabled = false;
+    }, delay);
+  }
+
+  async function saveImage() {
+    btn.disabled = true;
+    labelSpan.textContent = 'Preparing…';
+    try {
+      const res = await fetch(imageUrl, { cache: 'no-cache' });
+      if (!res.ok) throw new Error('Image fetch failed: ' + res.status);
+      const blob = await res.blob();
+      const file = new File([blob], filename, { type: blob.type || 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'BingwaSokoni Price List', text: 'Save this price list to your gallery' });
+          labelSpan.textContent = 'Saved ✓';
+          if (hint) hint.textContent = 'Find it in your Photos / Gallery app.';
+          resetUI();
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            labelSpan.textContent = originalText;
+            btn.disabled = false;
+            return;
+          }
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      labelSpan.textContent = 'Downloaded ✓';
+      if (hint) hint.textContent = 'Check your Downloads / Gallery folder.';
+      resetUI();
+    } catch (err) {
+      console.error('Save price list failed:', err);
+      window.open(imageUrl, '_blank', 'noopener');
+      labelSpan.textContent = 'Long-press the image to save';
+      resetUI(3500);
+    }
+  }
+
+  async function shareOnWhatsApp() {
+    const text = 'Check out BingwaSokoni prices — order instantly via M-PESA: ' + siteUrl;
+    if (navigator.share) {
+      try { await navigator.share({ title: 'BingwaSokoni', text: text, url: siteUrl }); return; }
+      catch (err) { if (err && err.name === 'AbortError') return; }
+    }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  }
+
+  btn.addEventListener('click', saveImage);
+  if (waBtn) waBtn.addEventListener('click', shareOnWhatsApp);
+})();
+</script>
+<!-- ===== /SAVE PRICE LIST SECTION ===== -->
 <!-- ===== 4. WHAT IS Bingwa Sokoni SECTION ===== -->
 <section class="about-section" id="aboutSection">
     <h2>What is Bingwa Sokoni?</h2>
